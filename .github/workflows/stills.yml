@@ -1,0 +1,36 @@
+name: stills
+on:
+  workflow_dispatch:
+    inputs:
+      scale:
+        description: 'Ukuran: 1.3333 = HD (cepat), 2 = 4K'
+        default: '1.3333'
+      mb:
+        description: 'Motion blur: 1 = mati, 2 atau 3 = halus'
+        default: '1'
+
+jobs:
+  stills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install Playwright + Chromium
+        run: |
+          npm i --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Pastikan three.js ada
+        run: |
+          if [ ! -f lib/three.module.js ]; then
+            mkdir -p lib /tmp/_three && cd /tmp/_three
+            npm pack three@0.160.0 >/dev/null && tar xzf three-0.160.0.tgz
+            cp package/build/three.module.js "$GITHUB_WORKSPACE/lib/"
+          fi
+      - name: Render frame contoh
+        run: SCALE=${{ inputs.scale }} MB=${{ inputs.mb }} WEB=. node render.mjs stills "2,3526" 1 0.9
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stills
+          path: stills/
+          retention-days: 3
